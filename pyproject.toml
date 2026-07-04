@@ -4,7 +4,7 @@ version = "0.0.1"
 description = "Arrangement-first Ableton Live bridge and MCP server scaffold"
 requires-python = ">=3.11"
 dependencies = [
-  "mcp>=1.0.0",
+  "mcp>=2.0,<3",
   "pydantic>=2.0.0",
 ]
 

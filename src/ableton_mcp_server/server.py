@@ -2,12 +2,12 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
-from mcp.server.fastmcp import FastMCP
+from mcp.server.mcpserver import MCPServer
 
 from ableton_live_client import LiveBridgeClient
 from ableton_live_client.orm import LiveSet
 
-mcp = FastMCP("ableton-live-mcp")
+mcp = MCPServer("ableton-live-mcp")
 client = LiveBridgeClient(
     host=os.getenv("ABLETON_BRIDGE_HOST", "127.0.0.1"),
     port=int(os.getenv("ABLETON_BRIDGE_PORT", "9877")),

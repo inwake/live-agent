@@ -1,6 +1,6 @@
-# Ableton Live MCP Seed
+# live-agent
 
-Arrangement-first Ableton Live bridge + MCP server scaffold.
+Arrangement-first Ableton Live bridge and MCP server.
 
 This package is intentionally scoped for experienced producers. The goal is **not** to make an agent generate full tracks for novice users. The goal is to give an agent enough read/write context to understand the state of a real Ableton Live project and help a seasoned producer with diagnosis, alternatives, arrangement/mix observations, and fresh ideas when stuck.
 
@@ -37,17 +37,12 @@ scripts/                             # install/fetch/smoke-test helpers
 7. Read them back.
 8. Report unsupported plugin/warp operations explicitly.
 
-## Current package status
+## Status
 
-This is a Codex-ready seed package, not a finished implementation. It includes:
+Read-only inspection is implemented. The MCP server registers 13 tools and 15 resources covering the set summary, Arrangement clips, MIDI notes, warp markers, device chains, exposed device parameters, the current selection, and a capability report.
 
-- project spec
-- architecture docs
-- MCP tool/resource spec
-- transport protocol
-- Remote Script skeleton
-- external client skeleton
-- focused LOM markdown seed docs
-- Firecrawl/PDF fetch scripts for regenerating full LOM markdown in a real networked environment
+Edit tools, the v0.2 target in `AGENTS.md`, are in progress and not on `main` yet.
+
+The repository also holds the project spec, architecture and protocol docs, and focused LOM markdown docs with the scripts that regenerate them.
 
 See `AGENTS.md` and `docs/codex_project_brief.md` first.
