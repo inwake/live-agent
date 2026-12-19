@@ -1,9 +1,17 @@
 from remote_scripts.AbletonLiveBridge.commands.arrangement import get_arrangement_clips
 from remote_scripts.AbletonLiveBridge.commands.clips import (
+    add_clip_notes,
+    create_midi_clip,
+    delete_clip_notes,
     get_audio_clip_warp_markers,
     get_clip_notes,
+    inspect_clip_automation,
     inspect_clip_notes,
+    move_arrangement_clip,
+    replace_clip_notes,
+    update_clip_notes,
 )
+from remote_scripts.AbletonLiveBridge.errors import BridgeCommandError
 from remote_scripts.AbletonLiveBridge.commands.devices import (
     get_device_parameters,
     get_track_devices,
@@ -90,6 +98,161 @@ def test_get_audio_clip_warp_markers():
     assert result["clip_ref"] == "track:1/arrangement_clip:0"
     assert result["markers"][1]["sample_time"] == 1.0
     assert result["markers"][1]["beat_time"] == 4.0
+
+
+def test_create_midi_clip_dry_run_previews_without_mutating():
+    song = FakeSong()
+    result = create_midi_clip(
+        song,
+        {"track_ref": "track:0", "start_time": 8.0, "length": 4.0},
+    )
+    assert result["dry_run"] is True
+    assert result["operation"] == "create_midi_clip"
+    assert result["valid"] is True
+    assert result["changes"][0]["kind"] == "clip_create"
+    assert len(song.tracks[0].arrangement_clips) == 1
+
+
+def test_create_midi_clip_apply_mutates_fake_track():
+    song = FakeSong()
+    result = create_midi_clip(
+        song,
+        {"track_ref": "track:0", "start_time": 8.0, "length": 4.0, "name": "Idea", "dry_run": False},
+    )
+    assert result["dry_run"] is False
+    assert result["clip"]["ref"] == "track:0/arrangement_clip:1"
+    assert song.tracks[0].arrangement_clips[1].name == "Idea"
+
+
+def test_create_midi_clip_rejects_audio_track():
+    try:
+        create_midi_clip(FakeSong(), {"track_ref": "track:1", "start_time": 0.0, "length": 4.0})
+    except BridgeCommandError as exc:
+        assert exc.code == "UNSUPPORTED_LOM_OPERATION"
+    else:
+        raise AssertionError("expected unsupported operation")
+
+
+def test_add_clip_notes_dry_run_and_apply():
+    song = FakeSong()
+    note = {"pitch": 60, "start_time": 0.0, "duration": 0.25, "velocity": 96}
+    preview = add_clip_notes(song, {"clip_ref": "track:0/arrangement_clip:0", "notes": [note]})
+    assert preview["dry_run"] is True
+    assert preview["changes"][0]["after"]["pitch"] == 60
+    assert len(song.midi_clip._notes) == 1
+    applied = add_clip_notes(
+        song,
+        {"clip_ref": "track:0/arrangement_clip:0", "notes": [note], "dry_run": False},
+    )
+    assert applied["dry_run"] is False
+    assert applied["added_note_ids"] == [2]
+    assert len(song.midi_clip._notes) == 2
+
+
+def test_update_clip_notes_patches_extended_note_fields():
+    song = FakeSong()
+    result = update_clip_notes(
+        song,
+        {
+            "clip_ref": "track:0/arrangement_clip:0",
+            "notes": [
+                {
+                    "note_id": 1,
+                    "pitch": 38,
+                    "start_time": 0.5,
+                    "duration": 0.75,
+                    "velocity": 110,
+                    "mute": True,
+                    "probability": 0.5,
+                    "velocity_deviation": -4,
+                    "release_velocity": 80,
+                }
+            ],
+            "dry_run": False,
+        },
+    )
+    assert result["changes"][0]["before"]["pitch"] == 36
+    assert song.midi_clip._notes[0]["pitch"] == 38
+    assert song.midi_clip._notes[0]["probability"] == 0.5
+    assert song.midi_clip._notes[0]["release_velocity"] == 80
+
+
+def test_delete_clip_notes_by_id():
+    song = FakeSong()
+    result = delete_clip_notes(
+        song,
+        {"clip_ref": "track:0/arrangement_clip:0", "note_ids": [1], "dry_run": False},
+    )
+    assert result["changes"][0]["kind"] == "note_delete"
+    assert song.midi_clip._notes == []
+
+
+def test_replace_clip_notes_replaces_range():
+    song = FakeSong()
+    result = replace_clip_notes(
+        song,
+        {
+            "clip_ref": "track:0/arrangement_clip:0",
+            "range": {"from_pitch": 0, "pitch_span": 128, "from_time": 0.0, "time_span": 4.0},
+            "notes": [{"pitch": 64, "start_time": 1.0, "duration": 0.5, "velocity": 88}],
+            "dry_run": False,
+        },
+    )
+    assert [change["kind"] for change in result["changes"]] == ["note_delete", "note_add"]
+    assert len(song.midi_clip._notes) == 1
+    assert song.midi_clip._notes[0]["pitch"] == 64
+
+
+def test_invalid_note_values_are_rejected_before_mutation():
+    song = FakeSong()
+    try:
+        add_clip_notes(
+            song,
+            {
+                "clip_ref": "track:0/arrangement_clip:0",
+                "notes": [{"pitch": 128, "start_time": 0.0, "duration": 0.25, "velocity": 90}],
+                "dry_run": False,
+            },
+        )
+    except BridgeCommandError as exc:
+        assert exc.code == "BAD_REQUEST"
+    else:
+        raise AssertionError("expected bad request")
+    assert len(song.midi_clip._notes) == 1
+
+
+def test_note_mutation_rejects_audio_clips():
+    try:
+        delete_clip_notes(
+            FakeSong(),
+            {"clip_ref": "track:1/arrangement_clip:0", "note_ids": [1], "dry_run": False},
+        )
+    except BridgeCommandError as exc:
+        assert exc.code == "UNSUPPORTED_LOM_OPERATION"
+        assert exc.details["clip_type"] == "audio"
+    else:
+        raise AssertionError("expected unsupported operation")
+
+
+def test_inspect_clip_automation_is_read_only():
+    song = FakeSong()
+    song.midi_clip.has_envelopes = True
+    result = inspect_clip_automation(song, {"clip_ref": "track:0/arrangement_clip:0"})
+    assert result["has_envelopes"] is True
+    assert result["mutable"] is False
+    assert result["limitations"][0]["code"] == "AUTOMATION_MUTATION_UNSUPPORTED"
+
+
+def test_move_arrangement_clip_returns_unsupported():
+    try:
+        move_arrangement_clip(
+            FakeSong(),
+            {"clip_ref": "track:0/arrangement_clip:0", "start_time": 8.0, "dry_run": False},
+        )
+    except BridgeCommandError as exc:
+        assert exc.code == "UNSUPPORTED_LOM_OPERATION"
+    else:
+        raise AssertionError("expected unsupported operation")
 
 
 def test_get_devices_and_params():

@@ -47,3 +47,68 @@ class LiveSet:
 
     def inspect_parameter_exposure(self):
         return self.client.call("set.inspect_parameter_exposure")
+
+    def query_lom(
+        self,
+        path: str,
+        properties: list[str] | None = None,
+        max_items: int = 20,
+    ):
+        return self.client.call(
+            "lom.query",
+            path=path,
+            properties=properties,
+            max_items=max_items,
+        )
+
+    def create_midi_clip(
+        self,
+        track_ref: str,
+        start_time: float,
+        length: float,
+        name: str | None = None,
+        dry_run: bool = True,
+    ):
+        return self.client.call(
+            "clip.create_midi",
+            track_ref=track_ref,
+            start_time=start_time,
+            length=length,
+            name=name,
+            dry_run=dry_run,
+        )
+
+    def add_midi_notes(self, clip_ref: str, notes: list[dict], dry_run: bool = True):
+        return self.client.call("clip.add_notes", clip_ref=clip_ref, notes=notes, dry_run=dry_run)
+
+    def update_midi_notes(self, clip_ref: str, notes: list[dict], dry_run: bool = True):
+        return self.client.call("clip.update_notes", clip_ref=clip_ref, notes=notes, dry_run=dry_run)
+
+    def delete_midi_notes(self, clip_ref: str, note_ids: list[int], dry_run: bool = True):
+        return self.client.call("clip.delete_notes", clip_ref=clip_ref, note_ids=note_ids, dry_run=dry_run)
+
+    def replace_midi_notes(
+        self,
+        clip_ref: str,
+        notes: list[dict],
+        range: dict,
+        dry_run: bool = True,
+    ):
+        return self.client.call(
+            "clip.replace_notes",
+            clip_ref=clip_ref,
+            notes=notes,
+            range=range,
+            dry_run=dry_run,
+        )
+
+    def inspect_clip_automation(self, clip_ref: str):
+        return self.client.call("clip.inspect_automation", clip_ref=clip_ref)
+
+    def move_arrangement_clip(self, clip_ref: str, start_time: float, dry_run: bool = True):
+        return self.client.call(
+            "clip.move_arrangement",
+            clip_ref=clip_ref,
+            start_time=start_time,
+            dry_run=dry_run,
+        )

@@ -119,6 +119,78 @@ def generate_capability_report(output_path: str | None = None) -> dict:
     return result
 
 
+@mcp.tool()
+def create_midi_clip(
+    track_ref: str,
+    start_time: float,
+    length: float,
+    name: str | None = None,
+    dry_run: bool = True,
+) -> dict:
+    """Create an Arrangement MIDI clip on a MIDI track; dry-run preview by default."""
+    return live_set.create_midi_clip(track_ref, start_time, length, name=name, dry_run=dry_run)
+
+
+@mcp.tool()
+def add_midi_notes(clip_ref: str, notes: list[dict], dry_run: bool = True) -> dict:
+    """Add MIDI notes to an Arrangement MIDI clip; dry-run preview by default."""
+    return live_set.add_midi_notes(clip_ref, notes, dry_run=dry_run)
+
+
+@mcp.tool()
+def update_midi_notes(clip_ref: str, notes: list[dict], dry_run: bool = True) -> dict:
+    """Patch existing MIDI notes by note_id; dry-run preview by default."""
+    return live_set.update_midi_notes(clip_ref, notes, dry_run=dry_run)
+
+
+@mcp.tool()
+def delete_midi_notes(clip_ref: str, note_ids: list[int], dry_run: bool = True) -> dict:
+    """Delete MIDI notes by explicit note_id; dry-run preview by default."""
+    return live_set.delete_midi_notes(clip_ref, note_ids, dry_run=dry_run)
+
+
+@mcp.tool()
+def replace_midi_notes(clip_ref: str, notes: list[dict], range: dict, dry_run: bool = True) -> dict:
+    """Replace MIDI notes in a pitch/time range; dry-run preview by default."""
+    return live_set.replace_midi_notes(clip_ref, notes, range, dry_run=dry_run)
+
+
+@mcp.tool()
+def inspect_clip_automation(clip_ref: str) -> dict:
+    """Inspect whether a clip reports automation/envelopes without mutating automation."""
+    return live_set.inspect_clip_automation(clip_ref)
+
+
+@mcp.tool()
+def move_arrangement_clip(clip_ref: str, start_time: float, dry_run: bool = True) -> dict:
+    """Report unsupported Arrangement clip movement unless Live exposes a clean operation."""
+    return live_set.move_arrangement_clip(clip_ref, start_time, dry_run=dry_run)
+
+
+@mcp.tool()
+def query_lom(path: str, properties: list[str] | None = None, max_items: int = 20) -> dict:
+    """Read-only inspector for arbitrary LOM paths not covered by other tools.
+
+    Navigates the Live Object Model by attribute access and integer indexing
+    only; methods are never called and nothing is ever written. Paths use the
+    canonical Max-for-Live grammar (see docs/vendor/cycling74_lom_live_current),
+    with segments separated by spaces, dots, or slashes, starting from
+    "live_set" (default) or "live_app". Examples:
+
+    - "live_set cue_points" -> arrangement locators with name/time hints
+    - "live_set tracks 2 devices 4 parameters 0" -> one DeviceParameter
+    - "live_set master_track mixer_device" -> object property listing
+    - "live_set.groove_pool.grooves" -> groove pool contents
+
+    Resolving to an object returns a property listing (values for primitives,
+    counts for collections, type names for objects, callables flagged but not
+    invoked). Resolving to a collection returns a preview of up to max_items
+    entries with identity hints (name/time/value where present). Pass
+    `properties` to fetch specific attributes with list previews included.
+    """
+    return live_set.query_lom(path, properties=properties, max_items=max_items)
+
+
 def _yes_no(value: object) -> str:
     if value is None:
         return "Unknown"

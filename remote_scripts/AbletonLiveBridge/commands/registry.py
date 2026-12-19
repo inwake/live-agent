@@ -4,7 +4,19 @@ from ..errors import BridgeCommandError
 from ..protocol import err, ok
 from .song import scan_song
 from .arrangement import get_arrangement_clips
-from .clips import get_audio_clip_warp_markers, get_clip, get_clip_notes, inspect_clip_notes
+from .clips import (
+    add_clip_notes,
+    create_midi_clip,
+    delete_clip_notes,
+    get_audio_clip_warp_markers,
+    get_clip,
+    get_clip_notes,
+    inspect_clip_automation,
+    inspect_clip_notes,
+    move_arrangement_clip,
+    replace_clip_notes,
+    update_clip_notes,
+)
 from .devices import (
     get_device_parameters,
     get_track_devices,
@@ -13,6 +25,7 @@ from .devices import (
     inspect_parameter_exposure,
     inspect_track_detail,
 )
+from .lom import query_lom
 from .selection import get_selected_context
 
 
@@ -27,6 +40,13 @@ class CommandRegistry:
             "clip.get_notes": get_clip_notes,
             "clip.inspect_notes": inspect_clip_notes,
             "clip.get_warp_markers": get_audio_clip_warp_markers,
+            "clip.create_midi": create_midi_clip,
+            "clip.add_notes": add_clip_notes,
+            "clip.update_notes": update_clip_notes,
+            "clip.delete_notes": delete_clip_notes,
+            "clip.replace_notes": replace_clip_notes,
+            "clip.inspect_automation": inspect_clip_automation,
+            "clip.move_arrangement": move_arrangement_clip,
             "track.get_devices": get_track_devices,
             "device.get_parameters": get_device_parameters,
             "track.inspect_detail": inspect_track_detail,
@@ -34,6 +54,7 @@ class CommandRegistry:
             "set.inspect_parameter_exposure": inspect_parameter_exposure,
             "set.inspect_capabilities": inspect_live_set_capabilities,
             "selection.get_context": get_selected_context,
+            "lom.query": query_lom,
         }
 
     def handle(self, request):

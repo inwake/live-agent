@@ -154,6 +154,8 @@ class FakeClip:
         self._ranged_notes = ranged_notes or []
         self._last_note_range = None
         self.warp_markers = warp_markers or []
+        self.has_envelopes = False
+        self.view = object()
 
     def get_all_notes_extended(self):
         return {"notes": self._notes}
@@ -166,6 +168,42 @@ class FakeClip:
             "time_span": time_span,
         }
         return {"notes": self._ranged_notes}
+
+    def add_new_notes(self, payload):
+        next_id = max([note.get("note_id", 0) for note in self._notes] or [0]) + 1
+        note_ids = []
+        for note in payload.get("notes", []):
+            stored = dict(note)
+            stored["note_id"] = next_id
+            stored.setdefault("velocity", 100)
+            stored.setdefault("mute", False)
+            stored.setdefault("probability", 1.0)
+            stored.setdefault("velocity_deviation", 0)
+            stored.setdefault("release_velocity", 64)
+            self._notes.append(stored)
+            note_ids.append(next_id)
+            next_id += 1
+        return note_ids
+
+    def apply_note_modifications(self, payload):
+        updates = {note["note_id"]: dict(note) for note in payload.get("notes", [])}
+        self._notes = [updates.get(note.get("note_id"), note) for note in self._notes]
+
+    def remove_notes_by_id(self, note_ids):
+        note_ids = set(note_ids)
+        self._notes = [note for note in self._notes if note.get("note_id") not in note_ids]
+
+    def remove_notes_extended(self, from_pitch, pitch_span, from_time, time_span):
+        pitch_end = from_pitch + pitch_span
+        time_end = from_time + time_span
+        self._notes = [
+            note
+            for note in self._notes
+            if not (
+                from_pitch <= note.get("pitch", -1) < pitch_end
+                and from_time <= note.get("start_time", -1.0) < time_end
+            )
+        ]
 
 
 class FakeTrackView:
@@ -197,6 +235,16 @@ class FakeTrack:
         self.arrangement_clips = arrangement_clips or []
         self.devices = devices or []
         self.view = FakeTrackView(self.devices[0] if self.devices else None)
+
+    def create_midi_clip(self, start_time, length):
+        if not self.has_midi_input or self.is_frozen:
+            raise RuntimeError("Cannot create MIDI clip on this track")
+        clip = FakeClip(name="Created MIDI Clip")
+        clip.start_time = start_time
+        clip.end_time = start_time + length
+        clip.length = length
+        clip.loop_end = length
+        self.arrangement_clips.append(clip)
 
 
 class FakeSongView:

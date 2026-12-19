@@ -118,6 +118,33 @@ class FakeLiveSet:
     def inspect_parameter_exposure(self):
         return {"totals": {"exposed_parameter_count": 2}, "plugin_devices": [], "native_devices": []}
 
+    def create_midi_clip(self, track_ref, start_time, length, name=None, dry_run=True):
+        return {
+            "track_ref": track_ref,
+            "start_time": start_time,
+            "length": length,
+            "name": name,
+            "dry_run": dry_run,
+        }
+
+    def add_midi_notes(self, clip_ref, notes, dry_run=True):
+        return {"clip_ref": clip_ref, "notes": notes, "dry_run": dry_run}
+
+    def update_midi_notes(self, clip_ref, notes, dry_run=True):
+        return {"clip_ref": clip_ref, "notes": notes, "dry_run": dry_run}
+
+    def delete_midi_notes(self, clip_ref, note_ids, dry_run=True):
+        return {"clip_ref": clip_ref, "note_ids": note_ids, "dry_run": dry_run}
+
+    def replace_midi_notes(self, clip_ref, notes, range, dry_run=True):
+        return {"clip_ref": clip_ref, "notes": notes, "range": range, "dry_run": dry_run}
+
+    def inspect_clip_automation(self, clip_ref):
+        return {"clip_ref": clip_ref, "has_envelopes": False}
+
+    def move_arrangement_clip(self, clip_ref, start_time, dry_run=True):
+        return {"clip_ref": clip_ref, "start_time": start_time, "dry_run": dry_run}
+
 
 def test_mcp_tools_delegate_to_live_set(monkeypatch):
     monkeypatch.setattr(server, "live_set", FakeLiveSet())
@@ -132,6 +159,13 @@ def test_mcp_tools_delegate_to_live_set(monkeypatch):
     assert server.inspect_device_tree("track:0/device:0")["device_ref"] == "track:0/device:0"
     assert server.inspect_clip_notes("track:0/arrangement_clip:0")["field_visibility"]["velocity"] is True
     assert server.inspect_parameter_exposure()["totals"]["exposed_parameter_count"] == 2
+    assert server.create_midi_clip("track:0", 8.0, 4.0)["dry_run"] is True
+    assert server.add_midi_notes("track:0/arrangement_clip:0", [])["dry_run"] is True
+    assert server.update_midi_notes("track:0/arrangement_clip:0", [])["dry_run"] is True
+    assert server.delete_midi_notes("track:0/arrangement_clip:0", [1])["dry_run"] is True
+    assert server.replace_midi_notes("track:0/arrangement_clip:0", [], {})["dry_run"] is True
+    assert server.inspect_clip_automation("track:0/arrangement_clip:0")["has_envelopes"] is False
+    assert server.move_arrangement_clip("track:0/arrangement_clip:0", 16.0)["dry_run"] is True
     report = server.generate_capability_report()
     assert "# Live Set Capability Report" in report["markdown"]
     assert "Hidden plugin parameters" in report["markdown"]
