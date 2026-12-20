@@ -1,7 +1,7 @@
 [project]
-name = "ableton-live-mcp-seed"
+name = "live-agent"
 version = "0.0.1"
-description = "Arrangement-first Ableton Live bridge and MCP server scaffold"
+description = "Arrangement-first Ableton Live bridge and MCP server"
 requires-python = ">=3.11"
 dependencies = [
   "mcp>=2.0,<3",

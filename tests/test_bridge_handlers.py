@@ -20,6 +20,7 @@ from remote_scripts.AbletonLiveBridge.commands.devices import (
     inspect_parameter_exposure,
     inspect_track_detail,
 )
+from remote_scripts.AbletonLiveBridge.commands.lom import query_lom
 from remote_scripts.AbletonLiveBridge.commands.registry import CommandRegistry
 from remote_scripts.AbletonLiveBridge.commands.selection import get_selected_context
 from remote_scripts.AbletonLiveBridge.commands.song import scan_song
@@ -48,6 +49,33 @@ def test_get_arrangement_clips_filters_track():
     assert len(result["tracks"]) == 1
     assert result["tracks"][0]["track_ref"] == "track:1"
     assert result["tracks"][0]["clips"][0]["is_audio_clip"] is True
+
+
+def test_get_arrangement_clips_reports_deactivated_clips():
+    song = FakeSong()
+    song.audio_clip.muted = True
+
+    tracks = get_arrangement_clips(song, {})["tracks"]
+
+    assert tracks[0]["clips"][0]["muted"] is False
+    assert tracks[1]["clips"][0]["muted"] is True
+
+
+def test_query_lom_reads_a_path():
+    track = query_lom(FakeSong(), {"path": "live_set tracks 0", "properties": ["name"]})
+
+    assert track["path"] == "live_set tracks 0"
+    assert track["resolved_type"] == "FakeTrack"
+    assert track["properties"]["name"]["value"] == "Bass"
+
+
+def test_query_lom_refuses_a_method_path():
+    try:
+        query_lom(FakeSong(), {"path": "live_set tracks 0 create_midi_clip"})
+    except BridgeCommandError as exc:
+        assert exc.code == "BAD_REQUEST"
+    else:
+        raise AssertionError("expected a method path to be refused")
 
 
 def test_get_clip_notes():

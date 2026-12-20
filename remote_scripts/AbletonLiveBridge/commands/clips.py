@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-import Live
-
 from ..errors import bad_request, object_not_found, unsupported_operation
 from ..serializers import (
     normalize_note_payload,
@@ -98,6 +96,8 @@ def _note_specifications(notes):
     Live's add_new_notes expects an iterable of MidiNoteSpecification; passing a
     dict makes Boost.Python iterate its string keys, which fails conversion.
     """
+    import Live
+
     specs = []
     for note in notes:
         specs.append(

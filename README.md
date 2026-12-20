@@ -1,48 +1,54 @@
 # live-agent
 
-Arrangement-first Ableton Live bridge and MCP server.
+A lightweight MCP server for Ableton Live. Ask your AI agent about the set you have open, from the full arrangement down to a single sixteenth note.
 
-This package is intentionally scoped for experienced producers. The goal is **not** to make an agent generate full tracks for novice users. The goal is to give an agent enough read/write context to understand the state of a real Ableton Live project and help a seasoned producer with diagnosis, alternatives, arrangement/mix observations, and fresh ideas when stuck.
+> **Does the acid line change at bar 25, or is it just the hats?**
+>
+> Two high notes come back with the hats — G♯3 on step 11 and G3 on step 15. Eight bars later, those notes drop out again. The hats keep going.
 
-## Design stance
+**Arrangement View comes first.** Compare MIDI clips note by note, check warp markers, or inspect device parameters inside nested racks.
 
-- Arrangement View is first-class.
-- Session View is supported only where useful, not as the conceptual center.
-- The in-Live component is a small Python Remote Script bridge.
-- The external component is a normal Python package with typed models, tests, and an MCP server.
-- Plugin deep parameter scraping is not a v1 goal. Only parameters exposed to Live as `DeviceParameter` objects are in scope.
-- No arbitrary `eval` tool is exposed to MCP by default.
-- Mutations default to dry-run / preview until explicitly enabled.
+**The toolset is small by design.** `query_lom` lets your agent explore the Live Object Model directly. One tool can find arrangement locators, check which clips are muted, or inspect the return chains in a rack.
 
-## Layout
+**Try a variation.** Preview MIDI edits, then write the new phrase to its own clip and keep the original intact.
 
-```text
-remote_scripts/AbletonLiveBridge/    # stdlib-only Live Remote Script bridge
-src/ableton_live_client/             # external Python client / ORM facade
-src/ableton_mcp_server/              # MCP resources + tools
-docs/                                # Codex brief, architecture, protocol, capability matrix
-docs/vendor/cycling74_lom_live_12_3_5 # focused markdown extraction + fetch scripts
-tests/                               # fake Live fixtures and contract tests
-scripts/                             # install/fetch/smoke-test helpers
+## Quickstart
+
+You'll need Ableton Live, Python 3.11 or later, and an MCP client such as Claude Desktop.
+
+### 1. Install Live Agent
+
+The installer uses `~/Documents/Ableton/User Library`. For a custom location, set `ABLETON_USER_LIBRARY` first. For the macOS default, run `export ABLETON_USER_LIBRARY="$HOME/Music/Ableton/User Library"`.
+
+Run these commands from the repository root. The last one prints a quoted Python path for step 3.
+
+```sh
+python -m pip install -e .
+python scripts/install_remote_script.py
+python -c "import json, sys; print(json.dumps(sys.executable))"
 ```
 
-## First useful milestone
+### 2. Connect Ableton Live
 
-1. Connect to Live.
-2. Read full set summary.
-3. Read Arrangement clips per track.
-4. Read notes from an Arrangement MIDI clip.
-5. Create an Arrangement MIDI clip.
-6. Add notes to that clip.
-7. Read them back.
-8. Report unsupported plugin/warp operations explicitly.
+Restart Live. Open **Settings → Link, Tempo & MIDI** and select **AbletonLiveBridge** in an empty **Control Surface** slot.
 
-## Status
+Open a set and run `python scripts/smoke_test_live_connection.py`. You should see the set name, tempo, and track list.
 
-Read-only inspection is implemented. The MCP server registers 13 tools and 15 resources covering the set summary, Arrangement clips, MIDI notes, warp markers, device chains, exposed device parameters, the current selection, and a capability report.
+### 3. Connect your agent
 
-Edit tools, the v0.2 target in `AGENTS.md`, are in progress and not on `main` yet.
+Your MCP client launches Live Agent over stdio. In **Claude Desktop → Settings → Developer → Edit Config**, add the `ableton-live` entry below. Replace `"python"` with the quoted path from step 1.
 
-The repository also holds the project spec, architecture and protocol docs, and focused LOM markdown docs with the scripts that regenerate them.
+```json
+{
+  "mcpServers": {
+    "ableton-live": {
+      "command": "python",
+      "args": ["-m", "ableton_mcp_server.server"]
+    }
+  }
+}
+```
 
-See `AGENTS.md` and `docs/codex_project_brief.md` first.
+Restart Claude Desktop and try this on a set you know well.
+
+> Compare bars 17–24 with bars 25–32. Which tracks come in, and which ones keep playing but change their pattern?

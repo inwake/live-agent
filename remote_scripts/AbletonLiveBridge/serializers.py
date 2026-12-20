@@ -103,6 +103,7 @@ def serialize_clip(clip, ref):
         "is_audio_clip": safe_get(clip, "is_audio_clip"),
         "is_midi_clip": safe_get(clip, "is_midi_clip"),
         "is_arrangement_clip": safe_get(clip, "is_arrangement_clip"),
+        "muted": safe_get(clip, "muted"),
         "start_time": safe_get(clip, "start_time"),
         "end_time": safe_get(clip, "end_time"),
         "length": safe_get(clip, "length"),

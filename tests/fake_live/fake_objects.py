@@ -138,6 +138,7 @@ class FakeClip:
         self.is_midi_clip = is_midi_clip
         self.is_audio_clip = is_audio_clip
         self.is_arrangement_clip = True
+        self.muted = False
         self.start_time = 0.0
         self.end_time = 4.0
         self.length = 4.0
