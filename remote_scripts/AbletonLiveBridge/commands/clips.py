@@ -492,15 +492,21 @@ def replace_clip_notes(song, params, app=None):
         raise unsupported_operation("Clip does not expose remove_notes_extended", {"clip_ref": clip_ref})
     if notes and not hasattr(clip, "add_new_notes"):
         raise unsupported_operation("Clip does not expose add_new_notes", {"clip_ref": clip_ref})
+    replacements = _note_specifications(notes)
+    originals = _note_specifications(deleted_notes)
+
     clip.remove_notes_extended(
         note_range["from_pitch"],
         note_range["pitch_span"],
         note_range["from_time"],
         note_range["time_span"],
     )
-    result["added_note_ids"] = (
-        list(clip.add_new_notes(_note_specifications(notes)) or []) if notes else []
-    )
+    try:
+        added_note_ids = clip.add_new_notes(replacements) if notes else []
+    except Exception:
+        clip.add_new_notes(originals)
+        raise
+    result["added_note_ids"] = list(added_note_ids or [])
     return result
 
 

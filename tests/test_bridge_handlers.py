@@ -200,9 +200,9 @@ def test_update_clip_notes_patches_extended_note_fields():
         },
     )
     assert result["changes"][0]["before"]["pitch"] == 36
-    assert song.midi_clip._notes[0]["pitch"] == 38
-    assert song.midi_clip._notes[0]["probability"] == 0.5
-    assert song.midi_clip._notes[0]["release_velocity"] == 80
+    assert song.midi_clip._notes[0].pitch == 38
+    assert song.midi_clip._notes[0].probability == 0.5
+    assert song.midi_clip._notes[0].release_velocity == 80
 
 
 def test_delete_clip_notes_by_id():
@@ -228,7 +228,44 @@ def test_replace_clip_notes_replaces_range():
     )
     assert [change["kind"] for change in result["changes"]] == ["note_delete", "note_add"]
     assert len(song.midi_clip._notes) == 1
-    assert song.midi_clip._notes[0]["pitch"] == 64
+    assert song.midi_clip._notes[0].pitch == 64
+
+
+def test_replace_clip_notes_restores_the_range_when_the_insert_fails():
+    song = FakeSong()
+    clip = song.midi_clip
+    insert = clip.add_new_notes
+    inserts = []
+
+    def refuse_the_first_insert(specifications):
+        inserts.append(specifications)
+        if len(inserts) == 1:
+            raise RuntimeError("Live refused the notes")
+        return insert(specifications)
+
+    clip.add_new_notes = refuse_the_first_insert
+    whole_clip = {
+        "from_pitch": 0, "pitch_span": 128, "from_time": 0.0, "time_span": 4.0,
+    }
+    replacement = {"pitch": 64, "start_time": 1.0, "duration": 0.5}
+
+    try:
+        replace_clip_notes(
+            song,
+            {
+                "clip_ref": "track:0/arrangement_clip:0",
+                "range": whole_clip,
+                "notes": [replacement],
+                "dry_run": False,
+            },
+        )
+    except RuntimeError:
+        pass
+    else:
+        raise AssertionError("expected the insert failure to surface")
+
+    assert [note.pitch for note in clip._notes] == [36]
+    assert clip._notes[0].probability == 0.75
 
 
 def test_invalid_note_values_are_rejected_before_mutation():

@@ -124,6 +124,11 @@ class FakeDevice:
             self.sample = sample
 
 
+class FakeNote:
+    def __init__(self, **fields):
+        vars(self).update(fields)
+
+
 class FakeClip:
     def __init__(
         self,
@@ -151,15 +156,17 @@ class FakeClip:
         self.warping = is_audio_clip
         self.warp_mode = 2 if is_audio_clip else None
         self.gain = 1.0
-        self._notes = notes or []
-        self._ranged_notes = ranged_notes or []
+        self._notes = [FakeNote(**note) for note in notes or []]
+        self._ranged_notes = [
+            FakeNote(**note) for note in ranged_notes or []
+        ]
         self._last_note_range = None
         self.warp_markers = warp_markers or []
         self.has_envelopes = False
         self.view = object()
 
     def get_all_notes_extended(self):
-        return {"notes": self._notes}
+        return [FakeNote(**vars(note)) for note in self._notes]
 
     def get_notes_extended(self, from_pitch, pitch_span, from_time, time_span):
         self._last_note_range = {
@@ -168,31 +175,29 @@ class FakeClip:
             "from_time": from_time,
             "time_span": time_span,
         }
-        return {"notes": self._ranged_notes}
+        return [FakeNote(**vars(note)) for note in self._ranged_notes]
 
-    def add_new_notes(self, payload):
-        next_id = max([note.get("note_id", 0) for note in self._notes] or [0]) + 1
+    def add_new_notes(self, specifications):
+        next_id = max([note.note_id for note in self._notes] or [0]) + 1
         note_ids = []
-        for note in payload.get("notes", []):
-            stored = dict(note)
-            stored["note_id"] = next_id
-            stored.setdefault("velocity", 100)
-            stored.setdefault("mute", False)
-            stored.setdefault("probability", 1.0)
-            stored.setdefault("velocity_deviation", 0)
-            stored.setdefault("release_velocity", 64)
-            self._notes.append(stored)
+        for specification in specifications:
+            note = FakeNote(note_id=next_id, **vars(specification))
+            self._notes.append(note)
             note_ids.append(next_id)
             next_id += 1
         return note_ids
 
-    def apply_note_modifications(self, payload):
-        updates = {note["note_id"]: dict(note) for note in payload.get("notes", [])}
-        self._notes = [updates.get(note.get("note_id"), note) for note in self._notes]
+    def apply_note_modifications(self, notes):
+        modified = {note.note_id: note for note in notes}
+        self._notes = [
+            modified.get(note.note_id, note) for note in self._notes
+        ]
 
     def remove_notes_by_id(self, note_ids):
         note_ids = set(note_ids)
-        self._notes = [note for note in self._notes if note.get("note_id") not in note_ids]
+        self._notes = [
+            note for note in self._notes if note.note_id not in note_ids
+        ]
 
     def remove_notes_extended(self, from_pitch, pitch_span, from_time, time_span):
         pitch_end = from_pitch + pitch_span
@@ -201,8 +206,8 @@ class FakeClip:
             note
             for note in self._notes
             if not (
-                from_pitch <= note.get("pitch", -1) < pitch_end
-                and from_time <= note.get("start_time", -1.0) < time_end
+                from_pitch <= note.pitch < pitch_end
+                and from_time <= note.start_time < time_end
             )
         ]
 
