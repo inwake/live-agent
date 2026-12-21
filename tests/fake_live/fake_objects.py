@@ -163,6 +163,7 @@ class FakeClip:
         self._last_note_range = None
         self.warp_markers = warp_markers or []
         self.has_envelopes = False
+        self._envelopes = {}
         self.view = object()
 
     def get_all_notes_extended(self):
@@ -212,6 +213,58 @@ class FakeClip:
         ]
 
 
+    def automation_envelope(self, parameter):
+        _parameter, envelope = self._envelopes.get(id(parameter), (None, None))
+        return envelope
+
+    def create_automation_envelope(self, parameter):
+        envelope = FakeEnvelope()
+        self._envelopes[id(parameter)] = (parameter, envelope)
+        self.has_envelopes = True
+        return envelope
+
+    def clear_envelope(self, parameter):
+        self._envelopes.pop(id(parameter), None)
+        self.has_envelopes = bool(self._envelopes)
+
+
+class FakeEnvelope:
+    def __init__(self):
+        self.events = []
+
+    def create_event(self, event):
+        self.events.append(event)
+        self.events.sort(key=lambda created: created.time)
+
+    def value_at_time(self, time):
+        reached = [event for event in self.events if event.time <= time]
+        return reached[-1].value if reached else None
+
+
+class FakeClipSlot:
+    def __init__(self):
+        self.clip = None
+
+    @property
+    def has_clip(self):
+        return self.clip is not None
+
+    def create_audio_clip(self, file_path):
+        clip = FakeClip("Session Audio", is_midi_clip=False, is_audio_clip=True)
+        clip.is_arrangement_clip = False
+        clip.file_path = file_path
+        clip.warping = False
+        self.clip = clip
+
+    def delete_clip(self):
+        self.clip = None
+
+
+class FakeMixerDevice:
+    def __init__(self):
+        self.volume = FakeParameter("Track Volume", 0.85)
+
+
 class FakeTrackView:
     def __init__(self, selected_device=None):
         self.selected_device = selected_device
@@ -241,6 +294,8 @@ class FakeTrack:
         self.arrangement_clips = arrangement_clips or []
         self.devices = devices or []
         self.view = FakeTrackView(self.devices[0] if self.devices else None)
+        self.clip_slots = [FakeClipSlot(), FakeClipSlot()]
+        self.mixer_device = FakeMixerDevice()
 
     def create_midi_clip(self, start_time, length):
         if not self.has_midi_input or self.is_frozen:
@@ -251,6 +306,35 @@ class FakeTrack:
         clip.length = length
         clip.loop_end = length
         self.arrangement_clips.append(clip)
+
+
+    def duplicate_clip_to_arrangement(self, clip, destination_time):
+        copy = FakeClip(
+            clip.name,
+            is_midi_clip=clip.is_midi_clip,
+            is_audio_clip=clip.is_audio_clip,
+        )
+        copy.start_time = destination_time
+        copy.end_time = destination_time + clip.length
+        copy.length = clip.length
+        copy.warping = clip.warping
+        copy.file_path = clip.file_path
+        clear_of_copy = [
+            placed
+            for placed in self.arrangement_clips
+            if placed.end_time <= copy.start_time
+            or placed.start_time >= copy.end_time
+        ]
+        self.arrangement_clips = sorted(
+            clear_of_copy + [copy], key=lambda placed: placed.start_time
+        )
+        if not clip.is_arrangement_clip:
+            for parameter, _envelope in clip._envelopes.values():
+                parameter.automation_state = 1
+        return copy
+
+    def delete_clip(self, clip):
+        self.arrangement_clips.remove(clip)
 
 
 class FakeSongView:

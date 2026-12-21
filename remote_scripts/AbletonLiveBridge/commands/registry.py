@@ -4,6 +4,12 @@ from ..errors import BridgeCommandError
 from ..protocol import err, ok
 from .song import scan_song
 from .arrangement import get_arrangement_clips
+from .automation import (
+    create_session_audio_clip,
+    delete_clip,
+    duplicate_clip_to_arrangement,
+    write_session_clip_envelope,
+)
 from .clips import (
     add_clip_notes,
     create_midi_clip,
@@ -47,6 +53,10 @@ class CommandRegistry:
             "clip.replace_notes": replace_clip_notes,
             "clip.inspect_automation": inspect_clip_automation,
             "clip.move_arrangement": move_arrangement_clip,
+            "clip.create_session_audio": create_session_audio_clip,
+            "clip.write_session_envelope": write_session_clip_envelope,
+            "clip.duplicate_to_arrangement": duplicate_clip_to_arrangement,
+            "clip.delete": delete_clip,
             "track.get_devices": get_track_devices,
             "device.get_parameters": get_device_parameters,
             "track.inspect_detail": inspect_track_detail,

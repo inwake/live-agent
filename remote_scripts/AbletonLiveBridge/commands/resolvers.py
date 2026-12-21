@@ -91,6 +91,24 @@ def resolve_arrangement_clip(song, clip_ref):
     return clip, "%s/arrangement_clip:%d" % (track_ref, clip_index), track, track_ref, clip_index
 
 
+def resolve_clip_slot(song, slot_ref):
+    if not isinstance(slot_ref, str):
+        raise bad_request(
+            "slot_ref is required and must be a string", {"slot_ref": slot_ref}
+        )
+    parts = slot_ref.split("/")
+    if len(parts) != 2:
+        raise bad_request(
+            "Expected slot ref shaped like track:N/clip_slot:M",
+            {"slot_ref": slot_ref},
+        )
+    track, track_ref, _track_index, _kind = resolve_track(song, parts[0])
+    slot_index = _parse_indexed_ref(parts[1], "clip_slot")
+    slots = safe_get(track, "clip_slots", [])
+    slot = _item_at(slots, slot_index, slot_ref)
+    return slot, "%s/clip_slot:%d" % (track_ref, slot_index), track, track_ref
+
+
 def find_arrangement_clip_ref(song, target):
     if is_lom_null(target):
         return None
