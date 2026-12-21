@@ -12,6 +12,8 @@ A lightweight MCP server for Ableton Live. Ask your AI agent about the set you h
 
 **Try a variation.** Preview MIDI edits, then write the new phrase to its own clip and keep the original intact.
 
+**Automation is in development.** Write a gain ride or a filter sweep onto the timeline, under the clips already there.
+
 ## Quickstart
 
 You'll need Ableton Live, Python 3.11 or later, and an MCP client such as Claude Desktop.
